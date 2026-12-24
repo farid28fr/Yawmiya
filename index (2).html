@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Yawmiya, l’éphéméride à effeuiller</title>
+<meta name="claude:search" content="Calendrier de prière à effeuiller, comme une éphéméride en papier. On arrache la feuille du jour, on lit les horaires de prière et on la retourne pour un hadith ou une parole de sagesse.">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Oswald:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--wall:#d9d3c4;--ink-wall:#2c2a24;--paper:#fbf7ea;--ink:#1c2b26;--green:#14614a;--red:#a8271f;--card:#1d5c73;--gold:#d9a62e;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--wall:#22201c;--ink-wall:#eae4d4;color-scheme:dark}}
+:root[data-theme="dark"]{--wall:#22201c;--ink-wall:#eae4d4;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--wall);color:var(--ink-wall);font:15px/1.4 Amiri,Georgia,serif;display:flex;flex-direction:column;align-items:center;gap:12px;padding:14px;overflow-x:hidden}
+select,button{font:inherit;color:var(--ink-wall);background:transparent;border:1px solid currentColor;border-radius:4px;padding:6px 12px;cursor:pointer}
+select option{color:#000;background:#fff}
+.board{width:min(100%,360px);background:var(--card);padding:12px 16px 20px;border-radius:6px;box-shadow:0 14px 30px #0006}
+.hole{width:14px;height:14px;border-radius:50%;background:var(--wall);margin:0 auto 6px;box-shadow:inset 0 2px 3px #0008}
+.pic{height:120px;position:relative;overflow:hidden;background:linear-gradient(#7fb6d9,#e9dcc0);border:3px solid var(--paper)}
+.pic i{position:absolute;bottom:0;display:block}
+.dome{left:50%;width:110px;height:100px;margin-left:-55px;border-radius:55px 55px 0 0;background:radial-gradient(circle at 35% 30%,#ffe79a,var(--gold) 55%,#94680f)}
+.base{left:50%;width:180px;height:42px;margin-left:-90px;background:repeating-linear-gradient(90deg,#2a6f8f 0 14px,#e8dfc8 14px 18px)}
+.min{left:8%;width:16px;height:96px;background:#cbb993;border-radius:8px 8px 0 0}
+.title{color:var(--paper);text-align:center;font-size:26px;font-weight:700;margin:4px 0}
+.clip{height:22px;background:linear-gradient(#eee,#888 60%,#bbb);border-radius:3px;position:relative;z-index:3}
+.stack{position:relative;height:440px;background:var(--paper);box-shadow:0 2px 0 #cfc8b2,0 4px 0 var(--paper),0 6px 0 #cfc8b2,0 8px 0 var(--paper),0 10px 0 #bbb39b}
+.leaf{position:absolute;inset:0;background:var(--paper) repeating-linear-gradient(0deg,#0000 0 3px,#8a7a4a0a 3px 4px);color:var(--ink);padding:14px;display:flex;flex-direction:column;text-align:center;touch-action:none;user-select:none;cursor:grab;transform-origin:30% 0}
+.leaf:before{content:"";position:absolute;left:0;right:0;top:2px;border-top:2px dotted #9b927a}
+.row{display:flex;justify-content:space-between;font:700 15px Oswald,sans-serif;text-transform:capitalize}
+.row span:last-child{font-family:Amiri,serif}
+.num{font:700 124px/1.1 Oswald,Impact,sans-serif;color:var(--green)}
+.fri .num,.fri .day{color:var(--red)}
+.day{font:700 22px Oswald,sans-serif;display:flex;justify-content:space-between;text-transform:capitalize}
+.day b{font:700 24px Amiri,serif}
+table{width:100%;border-collapse:collapse;margin-top:auto;font-variant-numeric:tabular-nums}
+td{border-bottom:1px solid #1c2b2630;padding:2px 4px;text-align:left;font-size:16px}
+td+td{text-align:center;font-family:Oswald,sans-serif}
+td+td+td{text-align:right;font-family:Amiri,serif}
+.verso{justify-content:center;gap:14px}
+.ar{font-size:27px;line-height:1.8}
+.tear{animation:fall .9s ease-in forwards}
+@keyframes fall{25%{transform:rotate(7deg) translateY(14px)}to{transform:translate(-60px,110vh) rotate(38deg);opacity:.3}}
+.bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+p.help{margin:0;text-align:center}
+@media(prefers-reduced-motion:reduce){.tear{animation-duration:.01s}}
+</style>
+</head>
+<body>
+<select id="city" aria-label="Région"></select>
+<div class="board">
+  <div class="hole"></div>
+  <div class="pic"><i class="min"></i><i class="dome"></i><i class="base"></i></div>
+  <div class="title" dir="rtl">يومية المسلم</div>
+  <div class="clip"></div>
+  <div class="stack" id="stack"></div>
+</div>
+<p class="help" id="help"></p>
+<div class="bar">
+  <button id="flip">Retourner la feuille</button>
+  <button id="tear">Arracher la feuille</button>
+  <button id="today">Revenir à aujourd’hui</button>
+</div>
+<script>
+const CITIES={
+"Alger":[36.75,3.06,"Africa/Algiers",18,17],
+"Oran":[35.70,-0.63,"Africa/Algiers",18,17],
+"Constantine":[36.37,6.61,"Africa/Algiers",18,17],
+"Nancy":[48.69,6.18,"Europe/Paris",12,12],
+"Metz":[49.12,6.18,"Europe/Paris",12,12],
+"Paris":[48.86,2.35,"Europe/Paris",12,12],
+"Lyon":[45.76,4.84,"Europe/Paris",12,12]};
+const TEXTS=[
+["إِنَّمَا الأَعْمَالُ بِالنِّيَّاتِ","Les actes ne valent que par les intentions.","Al-Boukhari et Mouslim"],
+["مَنْ كَانَ يُؤْمِنُ بِاللَّهِ وَالْيَوْمِ الآخِرِ فَلْيَقُلْ خَيْرًا أَوْ لِيَصْمُتْ","Que celui qui croit en Allah et au Jour dernier dise du bien ou se taise.","Al-Boukhari et Mouslim"],
+["لَا يُؤْمِنُ أَحَدُكُمْ حَتَّى يُحِبَّ لِأَخِيهِ مَا يُحِبُّ لِنَفْسِهِ","Nul n’est vraiment croyant tant qu’il n’aime pas pour son frère ce qu’il aime pour lui-même.","Al-Boukhari et Mouslim"],
+["تَبَسُّمُكَ فِي وَجْهِ أَخِيكَ لَكَ صَدَقَةٌ","Ton sourire à ton frère est pour toi une aumône.","At-Tirmidhi"],
+["أَحَبُّ الأَعْمَالِ إِلَى اللَّهِ أَدْوَمُهَا وَإِنْ قَلَّ","Les œuvres les plus aimées d’Allah sont les plus régulières, même modestes.","Al-Boukhari et Mouslim"],
+["خَيْرُكُمْ مَنْ تَعَلَّمَ الْقُرْآنَ وَعَلَّمَهُ","Les meilleurs d’entre vous sont ceux qui apprennent le Coran et l’enseignent.","Al-Boukhari"]];
+const $=id=>document.getElementById(id), R=Math.PI/180;
+const noon=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate(),12);
+const now=noon(new Date());
+let date=now, back=false, busy=false, city="Alger";
+try{const s=localStorage.getItem("yw-date");if(s)date=noon(new Date(s));city=CITIES[localStorage.getItem("yw-city")]?localStorage.getItem("yw-city"):city}catch(e){}
+
+function times(d,[lat,lng,tz,fa,ia]){
+  const utcNoon=Date.UTC(d.getFullYear(),d.getMonth(),d.getDate(),12);
+  const n=utcNoon/864e5+2440588-2451545-lng/360;
+  const g=(357.529+.98560028*n)*R, q=280.459+.98564736*n;
+  const L=(q+1.915*Math.sin(g)+.02*Math.sin(2*g))*R, e=(23.439-36e-8*n)*R;
+  const ra=Math.atan2(Math.cos(e)*Math.sin(L),Math.cos(L))/R;
+  const dec=Math.asin(Math.sin(e)*Math.sin(L));
+  const eq=((q-ra)%360+540)%360-180;
+  const part=new Intl.DateTimeFormat("en-US",{timeZone:tz,hour:"numeric",hourCycle:"h23"}).format(new Date(utcNoon));
+  const mid=12-eq/15-lng/15+(Number(part)-12);
+  const H=alt=>Math.acos((Math.sin(alt*R)-Math.sin(lat*R)*Math.sin(dec))/(Math.cos(lat*R)*Math.cos(dec)))/R/15;
+  const asr=Math.atan(1/(1+Math.tan(Math.abs(lat*R-dec))))/R;
+  return [["Fajr","الفجر",mid-H(-fa)],["Chourouk","الشروق",mid-H(-.833)],["Dhuhr","الظهر",mid],["Asr","العصر",mid+H(asr)],["Maghrib","المغرب",mid+H(-.833)],["Icha","العشاء",mid+H(-ia)]];
+}
+const hm=h=>{const m=Math.round(h*60);return String(Math.floor(m/60)%24).padStart(2,"0")+":"+String(m%60).padStart(2,"0")};
+const f=(loc,o)=>new Intl.DateTimeFormat(loc,o).format(date);
+
+function leaf(){
+  const el=document.createElement("div");
+  if(back){
+    const t=TEXTS[Math.floor(date/864e5)%TEXTS.length];
+    el.className="leaf verso";
+    el.innerHTML=`<div class="ar" dir="rtl">${t[0]}</div><div style="font-size:19px">« ${t[1]} »</div><em>Rapporté par ${t[2]}</em>`;
+  }else{
+    el.className="leaf"+(date.getDay()===5?" fri":"");
+    el.innerHTML=`<div class="row"><span>${f("fr-FR",{month:"long",year:"numeric"})}</span><span dir="rtl">${f("ar-u-ca-islamic-umalqura-nu-latn",{day:"numeric",month:"long",year:"numeric"})}</span></div>
+    <div class="num">${date.getDate()}</div>
+    <div class="day"><span>${f("fr-FR",{weekday:"long"})}</span><b dir="rtl">${f("ar",{weekday:"long"})}</b></div>
+    <table>${times(date,CITIES[city]).map(p=>`<tr><td>${p[0]}</td><td>${hm(p[2])}</td><td dir="rtl">${p[1]}</td></tr>`).join("")}</table>`;
+  }
+  drag(el);return el;
+}
+function render(){
+  $("stack").replaceChildren(leaf());
+  const late=Math.round((now-date)/864e5);
+  $("help").textContent=late>0?`${late} feuille(s) à arracher pour arriver à aujourd’hui.`:"Tirez la feuille vers le bas pour l’arracher.";
+}
+function sound(){
+  try{const a=new AudioContext(),b=a.createBuffer(1,a.sampleRate*.35,a.sampleRate),d=b.getChannelData(0);
+  for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length)*(Math.random()<.3?.5:.08);
+  const s=a.createBufferSource();s.buffer=b;s.connect(a.destination);s.start();s.onended=()=>a.close()}catch(e){}
+}
+function tear(){
+  if(busy)return;busy=true;sound();
+  const old=$("stack").lastElementChild;
+  date=noon(new Date(date.getFullYear(),date.getMonth(),date.getDate()+1));back=false;
+  try{localStorage.setItem("yw-date",date.toISOString())}catch(e){}
+  render();$("stack").append(old);old.style.transform="";old.classList.add("tear");
+  setTimeout(()=>{old.remove();busy=false},900);
+}
+function drag(el){
+  let y0=null,dy=0;
+  el.onpointerdown=e=>{y0=e.clientY;dy=0;el.setPointerCapture(e.pointerId)};
+  el.onpointermove=e=>{if(y0===null)return;dy=Math.max(0,e.clientY-y0);el.style.transform=`translateY(${dy*.3}px) rotate(${dy*.05}deg)`};
+  el.onpointerup=el.onpointercancel=()=>{y0=null;if(dy>70)tear();else el.style.transform=""};
+}
+for(const c in CITIES)$("city").add(new Option(c,c,false,c===city));
+$("city").onchange=e=>{city=e.target.value;try{localStorage.setItem("yw-city",city)}catch(x){}render()};
+$("flip").onclick=()=>{if(!busy){back=!back;render()}};
+$("tear").onclick=tear;
+$("today").onclick=()=>{if(busy)return;date=now;back=false;try{localStorage.removeItem("yw-date")}catch(e){}render()};
+render();
+</script>
+</body>
+</html>
